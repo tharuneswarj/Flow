@@ -69,7 +69,7 @@ export function FileUploader() {
     }, [setOriginalMesh, setFile]);
 
     return (
-        <div className="p-4 border-2 border-dashed border-neutral-700 rounded-lg hover:border-neutral-500 transition-colors text-center cursor-pointer relative bg-neutral-800/50"
+        <div className="p-8 border-2 border-dashed border-waves-blue/10 rounded-xl hover:border-waves-blue/30 hover:bg-waves-blue/5 transition-all text-center cursor-pointer relative bg-white/50 group"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
                 e.preventDefault();
@@ -84,15 +84,20 @@ export function FileUploader() {
                 onChange={(e) => e.target.files && handleFile(e.target.files[0])}
             />
 
-            <div className="flex flex-col items-center gap-2 text-neutral-400">
+            <div className="flex flex-col items-center gap-3 text-neutral-400 group-hover:text-waves-blue transition-colors">
                 {loading ? (
-                    <Loader2 className="animate-spin w-8 h-8" />
+                    <Loader2 className="animate-spin w-10 h-10 text-waves-orange" />
                 ) : (
-                    <Upload className="w-8 h-8" />
+                    <div className="p-3 bg-waves-blue/5 rounded-full ring-1 ring-waves-blue/10 group-hover:scale-110 transition-transform">
+                        <Upload className="w-6 h-6" />
+                    </div>
                 )}
-                <span className="text-sm font-medium">
-                    {loading ? 'Processing...' : 'Drop 3D Model Here (STL, OBJ, GLB)'}
-                </span>
+                <div className="flex flex-col gap-1">
+                    <span className="text-sm font-medium text-waves-dark">
+                        {loading ? 'Processing Geometry...' : 'Click or Drop 3D Model'}
+                    </span>
+                    <span className="text-[10px] uppercase tracking-wider text-neutral-400">STL · OBJ · GLB</span>
+                </div>
             </div>
         </div>
     );

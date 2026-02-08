@@ -10,7 +10,7 @@ export default function Scene() {
     return (
         <div className="w-full h-full bg-neutral-900 rounded-lg overflow-hidden relative">
             <Canvas shadows camera={{ position: [200, 200, 200], fov: 45 }}>
-                <color attach="background" args={['#1a1a1a']} />
+                <color attach="background" args={['#FDF4E3']} />
 
                 <Suspense fallback={null}>
                     <Environment preset="city" />

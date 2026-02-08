@@ -10,6 +10,14 @@ module.exports = {
             colors: {
                 background: "var(--background)",
                 foreground: "var(--foreground)",
+                waves: {
+                    cream: "#FDF4E3",
+                    blue: "#134686",
+                    red: "#ED3F27",
+                    orange: "#FEB21A",
+                    dark: "#1A1A1A",
+                    light: "#F5F5F7",
+                },
             },
             fontFamily: {
                 sans: ['var(--font-geist-sans)', 'sans-serif'],

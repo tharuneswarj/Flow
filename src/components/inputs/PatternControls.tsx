@@ -2,7 +2,7 @@
 
 import { useAppStore } from '@/store';
 import { PatternType } from '@/lib/geometry/PatternGenerator';
-import { Waves, Zap, Activity } from 'lucide-react';
+import { Waves, Zap, Activity, MonitorX } from 'lucide-react';
 
 export function PatternControls() {
     const settings = useAppStore((state) => state.patternSettings);
@@ -14,13 +14,13 @@ export function PatternControls() {
 
     return (
         <div className="space-y-4">
-            <h3 className="text-sm font-medium text-neutral-400 flex items-center gap-2">
-                <Activity className="w-4 h-4" /> Pattern
+            <h3 className="text-xs font-bold uppercase tracking-wider text-waves-blue flex items-center gap-2">
+                <Activity className="w-3 h-3" /> Pattern
             </h3>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
                 {[
-                    { id: PatternType.NONE, label: 'None', icon: null },
+                    { id: PatternType.NONE, label: 'None', icon: <MonitorX className="w-4 h-4" /> },
                     { id: PatternType.SINE_WAVE, label: 'Wave', icon: <Waves className="w-4 h-4" /> },
                     { id: PatternType.ZIGZAG, label: 'Zigzag', icon: <Zap className="w-4 h-4" /> },
                     { id: PatternType.NOISE, label: 'Noise', icon: <Activity className="w-4 h-4" /> },
@@ -28,58 +28,58 @@ export function PatternControls() {
                     <button
                         key={type.id}
                         onClick={() => handleChange('type', type.id)}
-                        className={`flex flex-col items-center justify-center p-2 rounded border transition-colors ${settings.type === type.id
-                                ? 'bg-blue-600/20 border-blue-500 text-blue-200'
-                                : 'bg-neutral-800 border-neutral-700 hover:border-neutral-600 text-neutral-400'
+                        className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all ${settings.type === type.id
+                            ? 'bg-waves-blue border-waves-blue text-white shadow-md scale-[1.02]'
+                            : 'bg-white border-waves-cream text-neutral-500 hover:border-waves-blue/30 hover:bg-waves-blue/5 hover:text-waves-blue'
                             }`}
                     >
                         {type.icon}
-                        <span className="text-xs mt-1">{type.label}</span>
+                        <span className="text-xs mt-1.5 font-medium">{type.label}</span>
                     </button>
                 ))}
             </div>
 
             {settings.type !== PatternType.NONE && (
-                <div className="space-y-3 bg-neutral-800/30 p-3 rounded-lg border border-neutral-800">
-                    <div className="space-y-1">
-                        <div className="flex justify-between">
-                            <label className="text-xs text-neutral-500">Amplitude</label>
-                            <span className="text-xs text-neutral-300">{settings.amplitude} mm</span>
+                <div className="space-y-4 bg-waves-light p-4 rounded-xl border border-waves-cream/50">
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <label className="text-xs font-medium text-neutral-500">Amplitude</label>
+                            <span className="text-xs font-bold text-waves-blue bg-waves-blue/5 px-2 py-0.5 rounded">{settings.amplitude} mm</span>
                         </div>
                         <input
                             type="range"
                             min="0" max="10" step="0.1"
                             value={settings.amplitude}
                             onChange={(e) => handleChange('amplitude', parseFloat(e.target.value))}
-                            className="w-full accent-blue-500 h-1 bg-neutral-700 rounded-lg appearance-none cursor-pointer"
+                            className="w-full h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-waves-blue hover:accent-waves-orange transition-colors"
                         />
                     </div>
 
-                    <div className="space-y-1">
-                        <div className="flex justify-between">
-                            <label className="text-xs text-neutral-500">Frequency</label>
-                            <span className="text-xs text-neutral-300">{settings.frequency}</span>
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <label className="text-xs font-medium text-neutral-500">Frequency</label>
+                            <span className="text-xs font-bold text-waves-blue bg-waves-blue/5 px-2 py-0.5 rounded">{settings.frequency}</span>
                         </div>
                         <input
                             type="range"
                             min="1" max="50" step="1"
                             value={settings.frequency}
                             onChange={(e) => handleChange('frequency', parseFloat(e.target.value))}
-                            className="w-full accent-blue-500 h-1 bg-neutral-700 rounded-lg appearance-none cursor-pointer"
+                            className="w-full h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-waves-blue hover:accent-waves-orange transition-colors"
                         />
                     </div>
 
-                    <div className="space-y-1">
-                        <div className="flex justify-between">
-                            <label className="text-xs text-neutral-500">Twist / Phase</label>
-                            <span className="text-xs text-neutral-300">{settings.phaseOffset}</span>
+                    <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <label className="text-xs font-medium text-neutral-500">Phase</label>
+                            <span className="text-xs font-bold text-waves-blue bg-waves-blue/5 px-2 py-0.5 rounded">{settings.phaseOffset.toFixed(2)}</span>
                         </div>
                         <input
                             type="range"
                             min="0" max="1" step="0.01"
                             value={settings.phaseOffset}
                             onChange={(e) => handleChange('phaseOffset', parseFloat(e.target.value))}
-                            className="w-full accent-blue-500 h-1 bg-neutral-700 rounded-lg appearance-none cursor-pointer"
+                            className="w-full h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-waves-blue hover:accent-waves-orange transition-colors"
                         />
                     </div>
                 </div>
