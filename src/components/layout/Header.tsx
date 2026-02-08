@@ -7,7 +7,7 @@ export function Header() {
                 {/* Logo Area */}
                 <div className="w-12 h-12 relative flex items-center justify-center">
                     <Image
-                        src="/logo.png"
+                        src="/logo-v2.png"
                         alt="Waves Logo"
                         width={48}
                         height={48}

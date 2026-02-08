@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: "Flow",
   description: "Parametric Slicer by Waves Company",
   icons: {
-    icon: '/favicon.png', // referenced from public folder
+    icon: '/favicon-v2.png', // referenced from public folder
   }
 };
 
