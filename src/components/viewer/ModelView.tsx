@@ -105,13 +105,13 @@ export function ModelView() {
     if (!meshToRender) return null;
 
     return (
-        <Center top>
+        <group position={[0, geometryParams.height / 2, 0]}>
             <primitive object={meshToRender} />
             {/* Overlay Edges for visual clarity */}
             <lineSegments>
                 <edgesGeometry args={[meshToRender.geometry]} />
                 <lineBasicMaterial color="#000000" opacity={0.1} transparent />
             </lineSegments>
-        </Center>
+        </group>
     );
 }
