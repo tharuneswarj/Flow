@@ -1,44 +1,60 @@
 'use client';
 
-import Scene from '@/components/viewer/Scene';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { Header } from '@/components/layout/Header';
+import React from 'react';
 import { useAppStore } from '@/store';
+import { ProductSelection } from '@/components/flow/ProductSelection';
+import { GeometryStage } from '@/components/flow/GeometryStage';
+import { PatternStage } from '@/components/flow/PatternStage';
+import { VisualizeStage } from '@/components/flow/VisualizeStage';
+import Scene from '@/components/viewer/Scene';
 
-export default function Home() {
-  const previewPaths = useAppStore((state) => state.previewPaths);
-  const previewMaxLayer = useAppStore((state) => state.previewMaxLayer);
-  const setPreviewLayer = useAppStore((state) => state.setPreviewLayer);
+export default function FlowPage() {
+  const currentStage = useAppStore((state) => state.currentStage);
+
+  // Simple router based on currentStage
+  const renderControls = () => {
+    switch (currentStage) {
+      case 'PRODUCT':
+        return <ProductSelection />;
+      case 'GEOMETRY':
+        return <GeometryStage />;
+      case 'PATTERN':
+        return <PatternStage />;
+      case 'VISUALIZE':
+        return <VisualizeStage />;
+      case 'PRINTER':
+      case 'EXPORT':
+      default:
+        return <div className="p-8">Stage: {currentStage} (Coming Soon)</div>;
+    }
+  };
 
   return (
-    <main className="flex h-screen w-full bg-waves-cream text-waves-dark overflow-hidden font-sans selection:bg-waves-orange/30">
-
-      {/* Viewer Container */}
-      <section className="flex-1 relative h-full">
-        <Header />
-        <Scene />
-
-        {/* Floating Layer Slider */}
-        {previewPaths && previewPaths.length > 0 && (
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 w-96 p-4 bg-white/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/50 flex flex-col gap-2 z-10 transition-all hover:bg-white">
-            <div className="flex justify-between text-xs font-medium text-neutral-500 uppercase tracking-wider">
-              <span>Preview Scan</span>
-              <span>{Math.min(previewMaxLayer, previewPaths.length)} / {previewPaths.length}</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max={previewPaths.length}
-              value={Math.min(previewMaxLayer, previewPaths.length)}
-              onChange={(e) => setPreviewLayer(parseInt(e.target.value))}
-              className="w-full h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer accent-waves-blue hover:accent-waves-orange transition-colors"
-            />
+    <main className="flex h-screen bg-white overflow-hidden">
+      {/* If stage is PRODUCT, show full screen selection. Else show split view */}
+      {currentStage === 'PRODUCT' ? (
+        <div className="w-full h-full overflow-auto">
+          <ProductSelection />
+        </div>
+      ) : (
+        <>
+          {/* Render the Active Stage Controls (Left Sidebar) */}
+          <div className="flex-shrink-0 z-20 shadow-xl h-full bg-white">
+            {renderControls()}
           </div>
-        )}
-      </section>
 
-      {/* Right Sidebar */}
-      <Sidebar />
+          {/* Persistent Scene (Right Canvas) */}
+          <div className="flex-1 relative bg-neutral-100">
+            <Scene />
+            {/* Overlay Info */}
+            <div className="absolute top-4 right-4 pointer-events-none z-10">
+              <div className="bg-white/90 backdrop-blur px-4 py-2 rounded-lg border border-white/50 text-xs text-neutral-500 font-mono">
+                FLOW STUDIO ALPHA
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </main>
   );
 }
