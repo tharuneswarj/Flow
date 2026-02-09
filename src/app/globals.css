@@ -3,33 +3,83 @@
 @tailwind utilities;
 
 :root {
-  --background: #FDF4E3;
-  --foreground: #101010;
+  /* Waves Color Palette */
+  --waves-orange: #FF5722;      /* Primary Action */
+  --waves-orange-hover: #E64A19;
+  
+  --bg-primary: #FAFAFA;        /* Main Background (Calm White/Grey) */
+  --bg-secondary: #F5F5F5;      /* Sidebar / Panels */
+  --bg-tertiary: #EEEEEE;       /* Inputs / Hovers */
+  
+  --text-primary: #212121;
+  --text-secondary: #757575;
+  --text-tertiary: #BDBDBD;
+
+  --border-subtle: #E0E0E0;
+  
+  /* Semantic */
+  --success: #4CAF50;
+  --warning: #FFC107;
+  --error: #F44336;
+
+  /* Font settings - ensuring clean sans-serif */
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  overflow: hidden;
-  /* Prevent body scroll, handle in app */
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  font-family: var(--font-body);
+  overflow: hidden; /* App-like feel */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar for webkit */
+/* Typography Utilities */
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Custom Component Styles */
+@layer components {
+    .btn-primary {
+        @apply bg-[#FF5722] text-white hover:bg-[#E64A19] transition-all duration-200 shadow-md hover:shadow-lg active:scale-95;
+    }
+    
+    .panel-card {
+        @apply bg-white border border-neutral-200 shadow-sm rounded-xl;
+    }
+
+    .input-field {
+        @apply bg-neutral-50 border border-neutral-200 rounded-lg focus:ring-2 focus:ring-[#FF5722] focus:border-transparent outline-none transition-all;
+    }
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #171717;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #404040;
-  border-radius: 4px;
+  background: #E0E0E0;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #525252;
+  background: #BDBDBD;
 }
