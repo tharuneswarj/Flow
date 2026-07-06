@@ -66,12 +66,14 @@ export async function POST(req: NextRequest) {
 
         // Generate G-code
         const writer = new GCodeWriter({
-            nozzleDiameter: settings.nozzleDiameter || 0.4,
+            nozzleDiameter: settings.nozzleDiameter ?? 0.4,
             layerHeight: layerHeight,
-            bedTemperature: settings.bedTemperature || 60,
-            nozzleTemperature: settings.nozzleTemperature || 200,
-            printSpeed: settings.printSpeed || 50,
-            fanSpeed: settings.fanSpeed || 255,
+            bedTemperature: settings.bedTemperature ?? 60,
+            nozzleTemperature: settings.nozzleTemperature ?? 200,
+            printSpeed: settings.printSpeed ?? 40,
+            travelSpeed: settings.travelSpeed ?? 120,
+            // UI sends fan as a 0-100 %, Marlin M106 wants 0-255.
+            fanSpeed: Math.round((settings.fanSpeed ?? 100) / 100 * 255),
             filamentDiameter: 1.75
         });
 
@@ -91,7 +93,7 @@ export async function POST(req: NextRequest) {
 
             // Actually, GCodeWriter currently takes (p.x, p.y, z). 
             // We should use p.x and p.z (from loop) as X/Y coordinates.
-            writer.writeLayer(layerLoop, yHeight, settings.printSpeed);
+            writer.writeLayer(layerLoop, yHeight);
         });
 
         const gcode = writer.getOutput();

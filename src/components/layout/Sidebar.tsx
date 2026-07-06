@@ -20,6 +20,13 @@ export function Sidebar() {
     const nozzleDiameter = useAppStore((state) => state.nozzleDiameter);
     const layerHeight = useAppStore((state) => state.layerHeight);
 
+    // Process Settings
+    const printSpeed = useAppStore((state) => state.printSpeed);
+    const travelSpeed = useAppStore((state) => state.travelSpeed);
+    const nozzleTemperature = useAppStore((state) => state.nozzleTemperature);
+    const bedTemperature = useAppStore((state) => state.bedTemperature);
+    const fanSpeed = useAppStore((state) => state.fanSpeed);
+
     const handleGenerate = async () => {
         if (!file) return;
         setIsGenerating(true);
@@ -31,6 +38,11 @@ export function Sidebar() {
                 layerHeight,
                 nozzleDiameter,
                 bedSize,
+                printSpeed,
+                travelSpeed,
+                nozzleTemperature,
+                bedTemperature,
+                fanSpeed,
                 pattern: useAppStore.getState().patternSettings
             }));
 
@@ -142,6 +154,60 @@ export function Sidebar() {
                                     className="w-20 bg-white rounded-lg px-2 py-1 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-waves-blue/20"
                                 />
                                 <span className="text-xs text-neutral-400 w-6">mm</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-neutral-600">Print Speed</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    value={printSpeed}
+                                    step={5}
+                                    onChange={(e) => setPrinterSettings({ printSpeed: parseFloat(e.target.value) })}
+                                    className="w-20 bg-white rounded-lg px-2 py-1 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-waves-blue/20"
+                                />
+                                <span className="text-xs text-neutral-400 w-8">mm/s</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-neutral-600">Nozzle Temp</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    value={nozzleTemperature}
+                                    step={5}
+                                    onChange={(e) => setPrinterSettings({ nozzleTemperature: parseFloat(e.target.value) })}
+                                    className="w-20 bg-white rounded-lg px-2 py-1 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-waves-blue/20"
+                                />
+                                <span className="text-xs text-neutral-400 w-8">°C</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-neutral-600">Bed Temp</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    value={bedTemperature}
+                                    step={5}
+                                    onChange={(e) => setPrinterSettings({ bedTemperature: parseFloat(e.target.value) })}
+                                    className="w-20 bg-white rounded-lg px-2 py-1 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-waves-blue/20"
+                                />
+                                <span className="text-xs text-neutral-400 w-8">°C</span>
+                            </div>
+                        </div>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-neutral-600">Fan</label>
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="number"
+                                    value={fanSpeed}
+                                    step={5}
+                                    min={0}
+                                    max={100}
+                                    onChange={(e) => setPrinterSettings({ fanSpeed: parseFloat(e.target.value) })}
+                                    className="w-20 bg-white rounded-lg px-2 py-1 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-waves-blue/20"
+                                />
+                                <span className="text-xs text-neutral-400 w-8">%</span>
                             </div>
                         </div>
                     </div>

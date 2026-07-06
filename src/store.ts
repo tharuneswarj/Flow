@@ -20,6 +20,13 @@ interface AppState {
     nozzleDiameter: number
     layerHeight: number
 
+    // Process Settings
+    printSpeed: number        // mm/s, extrusion feedrate
+    travelSpeed: number       // mm/s, non-extruding moves
+    nozzleTemperature: number // °C
+    bedTemperature: number    // °C
+    fanSpeed: number          // 0-100 %
+
     // Pattern Settings
     patternSettings: PatternSettings;
     setPatternSettings: (settings: Partial<PatternSettings>) => void;
@@ -42,6 +49,12 @@ export const useAppStore = create<AppState>((set) => ({
     bedSize: [256, 256, 256],
     nozzleDiameter: 0.4,
     layerHeight: 0.2,
+
+    printSpeed: 40,
+    travelSpeed: 120,
+    nozzleTemperature: 200,
+    bedTemperature: 60,
+    fanSpeed: 100,
 
     patternSettings: {
         type: PatternType.NONE,

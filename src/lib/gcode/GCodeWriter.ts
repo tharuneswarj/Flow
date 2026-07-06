@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 
 export interface WriterOptions {
-    nozzleDiameter: number;
-    layerHeight: number;
-    bedTemperature: number;
-    nozzleTemperature: number;
-    printSpeed: number;
-    fanSpeed: number;
-    filamentDiameter: number;
+    nozzleDiameter: number;    // mm
+    layerHeight: number;       // mm
+    bedTemperature: number;    // °C
+    nozzleTemperature: number; // °C
+    printSpeed: number;        // mm/s, feedrate for extrusion moves
+    travelSpeed: number;       // mm/s, feedrate for non-extruding moves
+    fanSpeed: number;          // 0-255, Marlin M106 range
+    filamentDiameter: number;  // mm
 }
 
 export class GCodeWriter {
@@ -16,8 +17,14 @@ export class GCodeWriter {
     currentPosition: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
     eAxis: number = 0; // Extruder position
 
+    // Feedrates in mm/min (G-code F word), derived from the mm/s options.
+    printFeedrate: number;
+    travelFeedrate: number;
+
     constructor(options: WriterOptions) {
         this.options = options;
+        this.printFeedrate = Math.round(options.printSpeed * 60);
+        this.travelFeedrate = Math.round(options.travelSpeed * 60);
     }
 
     getHeader(): string {
@@ -51,8 +58,8 @@ export class GCodeWriter {
 
     // Move to a point without extruding
     move(x: number, y: number, z: number, speed?: number) {
-        const f = speed ? `F${speed}` : '';
-        this.gcode.push(`G0 X${x.toFixed(3)} Y${y.toFixed(3)} Z${z.toFixed(3)} ${f}`);
+        const f = speed ?? this.travelFeedrate;
+        this.gcode.push(`G0 X${x.toFixed(3)} Y${y.toFixed(3)} Z${z.toFixed(3)} F${f}`);
         this.currentPosition.set(x, y, z);
     }
 
@@ -73,37 +80,31 @@ export class GCodeWriter {
 
         this.eAxis += eAmount;
 
-        const f = speed ? `F${speed}` : '';
-        this.gcode.push(`G1 X${x.toFixed(3)} Y${y.toFixed(3)} Z${z.toFixed(3)} E${this.eAxis.toFixed(5)} ${f}`);
+        const f = speed ?? this.printFeedrate;
+        this.gcode.push(`G1 X${x.toFixed(3)} Y${y.toFixed(3)} Z${z.toFixed(3)} E${this.eAxis.toFixed(5)} F${f}`);
         this.currentPosition.set(x, y, z);
     }
 
     // Process a full layer loop
     // zHeight is the printing height (G-code Z)
-    writeLayer(loop: THREE.Vector3[], zHeight: number, speed: number) {
+    writeLayer(loop: THREE.Vector3[], zHeight: number) {
         if (loop.length === 0) return;
 
-        // Map ThreeJS (x, y, z) to GCode (X, Y, Z)
-        // ThreeJS X -> GCode X
-        // ThreeJS Z -> GCode Y
-        // zHeight -> GCode Z
-
+        // Map ThreeJS (x, y, z) to GCode (X, Y, Z):
+        //   ThreeJS X -> GCode X, ThreeJS Z -> GCode Y, zHeight -> GCode Z.
         const start = loop[0];
-        this.move(start.x, start.z, zHeight, 6000); // Travel speed
+        this.move(start.x, start.z, zHeight, this.travelFeedrate);
 
-        // Extrude through path
+        // Extrude through the contour at print feedrate.
         for (let i = 1; i < loop.length; i++) {
             const p = loop[i];
-            this.extrude(p.x, p.z, zHeight, speed);
+            this.extrude(p.x, p.z, zHeight, this.printFeedrate);
         }
 
-        // Close loop if needed (for vase mode usually continuous,
-        // but for a single layer slice we return to start if it's a closed loop)
-        // If the loop is already closed in points, we don't need this.
-        // Our 'organizeSegments' tries to sort, but might not repeat the first point at end.
-        // Let's check distance
+        // organizeSegments may not repeat the first point at the end, so close
+        // the loop explicitly if the contour isn't already closed.
         if (loop[0].distanceTo(loop[loop.length - 1]) > 0.1) {
-            this.extrude(start.x, start.z, zHeight, speed);
+            this.extrude(start.x, start.z, zHeight, this.printFeedrate);
         }
     }
 
