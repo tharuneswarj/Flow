@@ -4,7 +4,6 @@ import { useAppStore } from '@/store';
 import { Loader2, Upload } from 'lucide-react';
 import { useState, useCallback } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 
@@ -37,24 +36,15 @@ export function FileUploader() {
                         geometry = (child as THREE.Mesh).geometry;
                     }
                 });
-            } else if (extension === 'gltf' || extension === 'glb') {
-                const loader = new GLTFLoader();
-                const gltf = await loader.loadAsync(url);
-                gltf.scene.traverse((child) => {
-                    if ((child as THREE.Mesh).isMesh && !geometry) {
-                        geometry = (child as THREE.Mesh).geometry;
-                    }
-                });
             }
 
             if (geometry) {
+                const geo = geometry as THREE.BufferGeometry;
                 // Optimize geometry
-                // @ts-ignore
-                geometry.center();
-                // @ts-ignore
-                geometry.computeVertexNormals();
+                geo.center();
+                geo.computeVertexNormals();
 
-                const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
+                const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial());
                 setOriginalMesh(mesh);
             } else {
                 alert('No valid geometry found in file.');
@@ -79,7 +69,7 @@ export function FileUploader() {
         >
             <input
                 type="file"
-                accept=".stl,.obj,.glb,.gltf"
+                accept=".stl,.obj"
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 onChange={(e) => e.target.files && handleFile(e.target.files[0])}
             />
@@ -96,7 +86,7 @@ export function FileUploader() {
                     <span className="text-sm font-medium text-waves-dark">
                         {loading ? 'Processing Geometry...' : 'Click or Drop 3D Model'}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wider text-neutral-400">STL · OBJ · GLB</span>
+                    <span className="text-[10px] uppercase tracking-wider text-neutral-400">STL · OBJ</span>
                 </div>
             </div>
         </div>
