@@ -4,22 +4,36 @@ import { MeshSlicer } from '@/lib/geometry/MeshSlicer';
 import { GCodeWriter } from '@/lib/gcode/GCodeWriter';
 import { STLLoader } from 'three-stdlib';
 import { OBJLoader } from 'three-stdlib';
-import { PatternGenerator, PatternSettings, PatternType } from '@/lib/geometry/PatternGenerator';
-
-// Polyfills for three-stdlib in Node environment if needed
-// global.TextDecoder = TextDecoder; // Node has this
+import { PatternGenerator } from '@/lib/geometry/PatternGenerator';
+import { parseSliceSettings, SettingsError, MAX_FILE_BYTES } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
     try {
         const formData = await req.formData();
         const file = formData.get('file') as File;
-        const settingsJson = formData.get('settings') as string;
+        const settingsRaw = formData.get('settings');
 
         if (!file) {
             return NextResponse.json({ error: 'No file provided' }, { status: 400 });
         }
 
-        const settings = JSON.parse(settingsJson);
+        if (file.size > MAX_FILE_BYTES) {
+            return NextResponse.json(
+                { error: `File too large (max ${MAX_FILE_BYTES / 1024 / 1024} MB)` },
+                { status: 413 }
+            );
+        }
+
+        let settings;
+        try {
+            settings = parseSliceSettings(typeof settingsRaw === 'string' ? settingsRaw : null);
+        } catch (e) {
+            if (e instanceof SettingsError) {
+                return NextResponse.json({ error: e.message }, { status: 400 });
+            }
+            throw e;
+        }
+
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
 
@@ -56,28 +70,26 @@ export async function POST(req: NextRequest) {
         const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
         const slicer = new MeshSlicer(mesh);
 
-        const layerHeight = settings.layerHeight || 0.2;
+        const layerHeight = settings.layerHeight;
         let layers = slicer.slice(layerHeight);
 
-        // Apply the surface pattern per layer.
-        if (settings.pattern) {
-            layers = PatternGenerator.apply(layers, settings.pattern);
-        }
+        // Apply the surface pattern per layer (a no-op for PatternType.NONE).
+        layers = PatternGenerator.apply(layers, settings.pattern);
 
         // Generate G-code
         const writer = new GCodeWriter({
-            nozzleDiameter: settings.nozzleDiameter ?? 0.4,
-            layerHeight: layerHeight,
-            bedTemperature: settings.bedTemperature ?? 60,
-            nozzleTemperature: settings.nozzleTemperature ?? 200,
-            printSpeed: settings.printSpeed ?? 40,
-            travelSpeed: settings.travelSpeed ?? 120,
+            nozzleDiameter: settings.nozzleDiameter,
+            layerHeight,
+            bedTemperature: settings.bedTemperature,
+            nozzleTemperature: settings.nozzleTemperature,
+            printSpeed: settings.printSpeed,
+            travelSpeed: settings.travelSpeed,
             // UI sends fan as a 0-100 %, Marlin M106 wants 0-255.
-            fanSpeed: Math.round((settings.fanSpeed ?? 100) / 100 * 255),
+            fanSpeed: Math.round((settings.fanSpeed / 100) * 255),
             filamentDiameter: 1.75,
             // Slices come out origin-centered; shift them to the bed centre.
             // bedSize is [X, Y, Z] in mm (front-left origin, Cartesian).
-            originOffset: { x: (settings.bedSize?.[0] ?? 256) / 2, y: (settings.bedSize?.[1] ?? 256) / 2 }
+            originOffset: { x: settings.bedSize[0] / 2, y: settings.bedSize[1] / 2 }
         });
 
         // Write every contour of every layer at that layer's own height.
