@@ -60,7 +60,7 @@ export function GCodePreview() {
         geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 
         return geometry;
-    }, [previewPaths]);
+    }, [previewPaths, previewMaxLayer]);
 
     if (!lines) return null;
 
