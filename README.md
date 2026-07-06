@@ -82,6 +82,13 @@ npm run start   # serve the production build
 npm test        # run the vitest suite
 ```
 
+### Troubleshooting
+
+- **`npm run dev` crashes with `0xc0000142` on Windows** — some Windows setups
+  hit a Turbopack bug spawning its PostCSS worker (`PostCssTransformedAsset::process failed`).
+  Use the webpack dev server instead: `npm run dev:webpack`. Production
+  (`npm run build` / `npm run start`) is unaffected.
+
 ---
 
 ## Worked example
