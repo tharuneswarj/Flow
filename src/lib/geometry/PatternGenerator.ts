@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { SlicedLayer } from './MeshSlicer';
+import { PerlinNoise } from './noise';
+
+export const DEFAULT_SEED = 1337;
 
 export enum PatternType {
     NONE = 'none',
@@ -13,17 +16,22 @@ export interface PatternSettings {
     amplitude: number; // Max deviation in mm
     frequency: number; // Cycles per layer perimeter
     phaseOffset: number; // Rotation per layer (for twist/spirals)
+    seed: number; // Seed for the deterministic noise field
 }
 
 export class PatternGenerator {
     static apply(layers: SlicedLayer[], settings: PatternSettings): SlicedLayer[] {
         if (settings.type === PatternType.NONE) return layers;
 
+        // One noise field per generation run so NOISE stays deterministic and
+        // coherent across layers for a given seed.
+        const noise = new PerlinNoise(settings.seed ?? DEFAULT_SEED);
+
         // layerIndex is now a true per-layer index (loops are grouped by
         // layer), so phaseOffset advances once per layer as intended.
         return layers.map((layer, layerIndex) => ({
             z: layer.z,
-            loops: layer.loops.map((loop) => PatternGenerator.applyToLoop(loop, layerIndex, settings)),
+            loops: layer.loops.map((loop) => PatternGenerator.applyToLoop(loop, layerIndex, settings, noise)),
         }));
     }
 
@@ -31,7 +39,8 @@ export class PatternGenerator {
     private static applyToLoop(
         loop: THREE.Vector3[],
         layerIndex: number,
-        settings: PatternSettings
+        settings: PatternSettings,
+        noise: PerlinNoise
     ): THREE.Vector3[] {
         if (loop.length < 2) return loop;
 
@@ -56,12 +65,20 @@ export class PatternGenerator {
                     break;
                 }
                 case PatternType.ZIGZAG: {
-                    const zigPhase = (angle * settings.frequency / (2 * Math.PI)) % 1;
+                    // Proper triangle wave in [-1, 1]. JS % keeps the sign of the
+                    // dividend, so atan2's negative angles produced a phase in
+                    // (-1, 1) and an offset of +1x..+5x amplitude instead of the
+                    // intended ±1x. Wrap into [0, 1) before folding.
+                    const raw = (angle * settings.frequency) / (2 * Math.PI);
+                    const zigPhase = raw - Math.floor(raw);
                     offset = (Math.abs(zigPhase - 0.5) * 4 - 1) * settings.amplitude;
                     break;
                 }
                 case PatternType.NOISE: {
-                    offset = (Math.random() - 0.5) * 2 * settings.amplitude;
+                    // Deterministic, spatially coherent field (see noise.ts).
+                    // x follows the perimeter angle, y climbs with the layer.
+                    const n = noise.noise((angle / Math.PI) * settings.frequency, layerIndex * 0.15);
+                    offset = n * settings.amplitude;
                     break;
                 }
             }

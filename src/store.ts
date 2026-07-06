@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { Mesh } from 'three'
-import { PatternType, PatternSettings } from './lib/geometry/PatternGenerator';
+import { PatternType, PatternSettings, DEFAULT_SEED } from './lib/geometry/PatternGenerator';
 
 interface AppState {
     file: File | null
@@ -60,7 +60,8 @@ export const useAppStore = create<AppState>((set) => ({
         type: PatternType.NONE,
         amplitude: 2,
         frequency: 10,
-        phaseOffset: 0.1
+        phaseOffset: 0.1,
+        seed: DEFAULT_SEED
     },
     setPatternSettings: (settings) => set((state) => ({ patternSettings: { ...state.patternSettings, ...settings } })),
 
