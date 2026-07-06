@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 
-// Add the extension functions to THREE.BufferGeometry and THREE.Mesh
-// @ts-ignore
-THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
-// @ts-ignore
-THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
-THREE.Mesh.prototype.raycast = acceleratedRaycast;
+// A single slicing plane's worth of geometry: one Z height carrying one or
+// more closed contours (a hollow or multi-body model yields several loops
+// per layer).
+export interface SlicedLayer {
+    z: number;                // slice height in mm above the model base
+    loops: THREE.Vector3[][]; // closed contours at this height
+}
 
 export class MeshSlicer {
     mesh: THREE.Mesh;
@@ -16,32 +16,25 @@ export class MeshSlicer {
         this.mesh = mesh;
         this.mesh.updateMatrixWorld();
         this.bounds = new THREE.Box3().setFromObject(this.mesh);
-
-        // Ensure geometry has bounds tree for fast raycasting
-        if (!this.mesh.geometry.boundsTree) {
-            // @ts-ignore
-            this.mesh.geometry.computeBoundsTree();
-        }
     }
 
-    slice(layerHeight: number): THREE.Vector3[][] {
-        const contours: THREE.Vector3[][] = [];
+    slice(layerHeight: number): SlicedLayer[] {
+        const layers: SlicedLayer[] = [];
         if (!this.mesh.geometry.boundingBox) this.mesh.geometry.computeBoundingBox();
         const bounds = this.mesh.geometry.boundingBox!;
         const minY = bounds.min.y;
         const maxY = bounds.max.y;
 
-        // Iterate Y levels (Height)
+        // Walk up the model one layer height at a time.
         for (let y = minY + layerHeight; y < maxY; y += layerHeight) {
-            // 1. Get raw segments at height Y
             const segments = MeshSlicer.sliceGeometryAtY(this.mesh.geometry, y, this.mesh.matrixWorld);
-
-            // 2. Chain segments into loops
-            const layerContours = MeshSlicer.organizeSegments(segments);
-
-            contours.push(...layerContours);
+            const loops = MeshSlicer.organizeSegments(segments);
+            // Keep contours grouped by layer so downstream Z is assigned per
+            // layer, not per contour: a layer with 2+ loops must not shift the
+            // height of every later layer.
+            if (loops.length > 0) layers.push({ z: y - minY, loops });
         }
-        return contours;
+        return layers;
     }
 
     // Organizes segments logic remains mostly same

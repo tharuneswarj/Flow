@@ -57,11 +57,11 @@ export async function POST(req: NextRequest) {
         const slicer = new MeshSlicer(mesh);
 
         const layerHeight = settings.layerHeight || 0.2;
-        let contours = slicer.slice(layerHeight);
+        let layers = slicer.slice(layerHeight);
 
-        // Apply Pattern
+        // Apply the surface pattern per layer.
         if (settings.pattern) {
-            contours = PatternGenerator.apply(contours, settings.pattern);
+            layers = PatternGenerator.apply(layers, settings.pattern);
         }
 
         // Generate G-code
@@ -80,29 +80,18 @@ export async function POST(req: NextRequest) {
             originOffset: { x: (settings.bedSize?.[0] ?? 256) / 2, y: (settings.bedSize?.[1] ?? 256) / 2 }
         });
 
-        // Write layers
-        contours.forEach((layerLoop, index) => {
-            const yHeight = (index + 1) * layerHeight;
-            // In Three.js Y is up (height). We pass this as the "Z" (height) for G-code.
-            // The writer will use the point's X and Z (depth) as G-code X and Y.
-            // We need to map this in the writer or here.
-
-            // Let's modify the writer to take (x, y, z) where z is height, 
-            // BUT our points are (x, y_is_height, z_is_depth).
-            // So we need to map:
-            // Point.x -> Gcode X
-            // Point.z -> Gcode Y
-            // currentHeight -> Gcode Z
-
-            // Actually, GCodeWriter currently takes (p.x, p.y, z). 
-            // We should use p.x and p.z (from loop) as X/Y coordinates.
-            writer.writeLayer(layerLoop, yHeight);
+        // Write every contour of every layer at that layer's own height.
+        layers.forEach((layer) => {
+            layer.loops.forEach((loop) => writer.writeLayer(loop, layer.z));
         });
 
         const gcode = writer.getOutput();
 
-        // Return G-code and preview paths (simplified for JSON)
-        const previewPaths = contours.map(loop => loop.map(p => ({ x: p.x, y: p.y, z: p.z })));
+        // Flatten the loops for the JSON preview; each point keeps its true
+        // height in y so the client can colour by layer.
+        const previewPaths = layers.flatMap((layer) =>
+            layer.loops.map((loop) => loop.map((p) => ({ x: p.x, y: p.y, z: p.z })))
+        );
 
         return NextResponse.json({
             gcode,
