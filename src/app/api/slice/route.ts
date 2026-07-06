@@ -46,11 +46,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Could not parse geometry' }, { status: 400 });
         }
 
-        // Center geometry
+        // Center geometry on the origin in X/Z and drop its base to Y=0. The
+        // writer later shifts the origin-centered toolpaths onto the bed centre.
         geometry.computeBoundingBox();
         const center = new THREE.Vector3();
         geometry.boundingBox!.getCenter(center);
-        // Translate to center X and Z, and place min Y at 0
         geometry.translate(-center.x, -geometry.boundingBox!.min.y, -center.z);
 
         const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
@@ -74,7 +74,10 @@ export async function POST(req: NextRequest) {
             travelSpeed: settings.travelSpeed ?? 120,
             // UI sends fan as a 0-100 %, Marlin M106 wants 0-255.
             fanSpeed: Math.round((settings.fanSpeed ?? 100) / 100 * 255),
-            filamentDiameter: 1.75
+            filamentDiameter: 1.75,
+            // Slices come out origin-centered; shift them to the bed centre.
+            // bedSize is [X, Y, Z] in mm (front-left origin, Cartesian).
+            originOffset: { x: (settings.bedSize?.[0] ?? 256) / 2, y: (settings.bedSize?.[1] ?? 256) / 2 }
         });
 
         // Write layers

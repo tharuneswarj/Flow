@@ -9,6 +9,10 @@ export interface WriterOptions {
     travelSpeed: number;       // mm/s, feedrate for non-extruding moves
     fanSpeed: number;          // 0-255, Marlin M106 range
     filamentDiameter: number;  // mm
+    // mm added to every G-code X/Y so an origin-centered model prints centered
+    // on the bed. Assumes a Cartesian printer whose origin (0,0) is the
+    // front-left bed corner; set to {x:0,y:0} for delta/centered-origin beds.
+    originOffset: { x: number; y: number };
 }
 
 export class GCodeWriter {
@@ -92,19 +96,22 @@ export class GCodeWriter {
 
         // Map ThreeJS (x, y, z) to GCode (X, Y, Z):
         //   ThreeJS X -> GCode X, ThreeJS Z -> GCode Y, zHeight -> GCode Z.
+        // originOffset shifts the origin-centered model onto the bed centre.
+        const ox = this.options.originOffset.x;
+        const oy = this.options.originOffset.y;
         const start = loop[0];
-        this.move(start.x, start.z, zHeight, this.travelFeedrate);
+        this.move(start.x + ox, start.z + oy, zHeight, this.travelFeedrate);
 
         // Extrude through the contour at print feedrate.
         for (let i = 1; i < loop.length; i++) {
             const p = loop[i];
-            this.extrude(p.x, p.z, zHeight, this.printFeedrate);
+            this.extrude(p.x + ox, p.z + oy, zHeight, this.printFeedrate);
         }
 
         // organizeSegments may not repeat the first point at the end, so close
         // the loop explicitly if the contour isn't already closed.
         if (loop[0].distanceTo(loop[loop.length - 1]) > 0.1) {
-            this.extrude(start.x, start.z, zHeight, this.printFeedrate);
+            this.extrude(start.x + ox, start.z + oy, zHeight, this.printFeedrate);
         }
     }
 
