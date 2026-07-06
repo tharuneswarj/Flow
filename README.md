@@ -1,47 +1,201 @@
 # Flow
 
-**by Waves Company**
+**Artistic vase-mode G-code, generated in the browser.**
 
-Flow is a calm, computational design tool for generating vase-mode G-code. It transforms standard 3D models into artistic, continuous-path prints with custom wave and zigzag patterns, all within a browser-based interface designed for architects and fabricators.
+*built for [Waves](#about-waves) · MIT licensed*
 
-![Flow App Screenshot](public/screenshot.png)
+Flow turns a plain 3D model into a single continuous wall and wraps that wall in
+computational surface patterns — sine waves, zigzags, and coherent noise — then
+emits ready-to-print Marlin G-code. Upload an STL, pick a pattern, watch the
+toolpath render in real time, and download the result.
 
-## Features
+![Flow app: a cylinder sliced in vase mode with a wave pattern, toolpath coloured by height](public/screenshot.png)
 
--   **Computational Patterns**: Apply Sine Waves, Zigzags, and Noise to your prints.
--   **Visual Slicing**: Real-time 3D preview of the toolpath.
--   **Clean Workflow**: Step-by-step interface for Model, Printer, and Pattern settings.
--   **Privacy Focused**: All processing happens locally or on ephemeral server functions; your IP remains yours.
+---
 
-## Tech Stack
+## What is "vase mode"?
 
-Built with the **Waves Flow** design system:
--   **Next.js 15** & **TypeScript**
--   **Three.js** / **React Three Fiber**
--   **Tailwind CSS** (Waves Theme)
--   **Zustand** State Management
+Vase mode (a.k.a. *spiralize outer contour*) prints an object as one thin,
+hollow, single-perimeter wall instead of the usual perimeters + infill + top/
+bottom layers. The nozzle never stops and never retracts — it traces the outline
+of each layer once and climbs continuously. The result is fast, watertight-ish,
+and uses very little filament, which makes it the natural home for *decorative*
+prints: vases, lampshades, planters, sculptural forms.
 
-## Getting Started
+Because the whole surface is a single path, it's also the perfect canvas for
+**computational patterns**. Displace that path a few millimetres in and out as it
+travels around the perimeter and you get flutes, ripples, twists, and organic
+texture — geometry that would be tedious to model by hand but is one slider in Flow.
 
-1.  **Clone the repository**:
-    ```bash
-    git clone https://github.com/tharuneswarj/Flow.git
-    cd Flow
-    ```
+## Who it's for
 
-2.  **Install dependencies**:
-    ```bash
-    npm install
-    ```
+Designers, makers, and fabricators who want *expressive* single-wall prints
+without hand-authoring toolpaths or wrestling a full slicer's script tab. If you
+think of a 3D print as an object to decorate rather than a part to
+manufacture, Flow is for you.
 
-3.  **Run the development server**:
-    ```bash
-    npm run dev
-    ```
+## Honest current limitations
 
-4.  **Open the app**:
-    Navigate to [http://localhost:3000](http://localhost:3000).
+Flow is an early, credible v1. It does a narrow thing and is upfront about the rest:
+
+- **Single perimeter only.** No infill, no top/bottom layers, no supports. This
+  is a vase-mode generator, not a general slicer.
+- **Discrete loops, not yet a true spiral.** Each layer is currently a closed
+  loop stamped at a fixed Z. A real spiral vase ramps Z continuously within the
+  loop to eliminate the per-layer seam — that's the headline roadmap item.
+- **Watertight, single-body meshes work best.** The slicer chains triangle/plane
+  intersections into loops; non-manifold, open, or heavily multi-body meshes may
+  produce broken contours.
+- **Marlin flavor, Cartesian bed assumed.** Output is centered on the bed
+  assuming a front-left `(0,0)` origin (see [Printer compatibility](#printer-compatibility)).
+- **Slicing runs server-side.** The "privacy" story becomes fully true once
+  slicing moves into a client-side Web Worker (on the roadmap).
+
+## Tech stack
+
+- **Next.js 16** (App Router) & **TypeScript**
+- **React 19** with **Three.js** / **React Three Fiber** / **drei** for the viewport
+- **Tailwind CSS** (Waves theme)
+- **Zustand** for state
+- **Vitest** for the geometry/G-code unit tests
+
+---
+
+## Getting started
+
+Requires **Node 18.18+** (developed on Node 22).
+
+```bash
+git clone https://github.com/tharuneswarj/Flow.git
+cd Flow
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Other scripts:
+
+```bash
+npm run build   # production build
+npm run start   # serve the production build
+npm test        # run the vitest suite
+```
+
+---
+
+## Worked example
+
+1. **Upload** a model. Any watertight STL or OBJ works; a simple cylinder
+   (say Ø40 × 40 mm) is the clearest way to see a pattern.
+2. **Printer** → leave **Bed X / Bed Y** at `256` (or match your machine).
+3. **Process** → `Layer Height 0.2`, `Nozzle 0.4`, `Print Speed 40`, `Nozzle 200`,
+   `Bed 60`, `Fan 100`.
+4. **Pattern** → **Wave**, **Amplitude 2**, **Frequency 10**.
+5. Hit **Generate G-Code**, drag the **Preview Scan** slider to inspect it layer
+   by layer, then **Download Result**.
+
+The generated G-code opens with a Marlin start block, writes an `F` feedrate on
+**every** move, and centers the toolpath on the bed:
+
+```gcode
+; Generated by Flow
+M140 S60 ; Set bed temp
+M104 S200 ; Set nozzle temp
+G21 ; Millimeters
+G90 ; Absolute positioning
+M82 ; Absolute extrusion mode
+G28 ; Home all axes
+M190 S60 ; Wait for bed temp
+M109 S200 ; Wait for nozzle temp
+M106 S255 ; Fan speed        (100% -> 0-255)
+G92 E0 ; Reset extruder
+; End of Start G-code
+G0 X146.255 Y126.211 Z0.200 F7200          ; travel to the layer start
+G1 X146.249 Y126.203 Z0.200 E0.00034 F2400 ; extrude at the print feedrate
+G1 X145.801 Y124.468 Z0.200 E0.05992 F2400
+G1 X146.759 Y122.320 Z0.200 E0.13816 F2400
+; ... ~25,000 extrusion moves, one continuous wall climbing to Z39.8 ...
+G1 X149.621 Y127.989 Z39.800 E1004.92000 F2400
+; End G-code
+M104 S0 ; Turn off nozzle
+M140 S0 ; Turn off bed
+M106 S0 ; Turn off fan
+G28 X0 ; Home X
+M84 ; Disable motors
+```
+
+Note the `F7200` on travel (120 mm/s) and `F2400` on extrusion (40 mm/s), the
+monotonically increasing `E`, and coordinates centered around `X128 Y128` — the
+middle of a 256 mm bed.
+
+---
+
+## Parameter reference
+
+| Parameter        | Panel   | Default | Range        | Notes |
+|------------------|---------|--------:|--------------|-------|
+| Bed X / Bed Y    | Printer | 256 mm  | 10 – 2000    | Toolpaths are centered on the bed's middle. |
+| Layer Height     | Process | 0.2 mm  | 0.05 – 1.0   | Vertical slice spacing. |
+| Nozzle Size      | Process | 0.4 mm  | 0.1 – 2.0    | Also used as the extrusion line width. |
+| Print Speed      | Process | 40 mm/s | 1 – 500      | `F` feedrate on extrusion (`G1`) moves. |
+| Nozzle Temp      | Process | 200 °C  | 0 – 350      | `M104` / `M109`. |
+| Bed Temp         | Process | 60 °C   | 0 – 150      | `M140` / `M190`. |
+| Fan              | Process | 100 %   | 0 – 100      | Mapped to `M106 S0–255`. |
+| Pattern          | Pattern | None    | none / wave / zigzag / noise | Surface displacement style. |
+| Amplitude        | Pattern | 2 mm    | 0 – 50       | Radial in/out deviation. |
+| Frequency        | Pattern | 10      | 0.1 – 200    | Pattern cycles per perimeter. |
+| Phase            | Pattern | 0.1     | -10 – 10     | Rotation added per layer — this is what twists the pattern up the wall. |
+
+Travel speed (120 mm/s) and filament diameter (1.75 mm) are fixed defaults today;
+the noise pattern is seeded (default `1337`) so a given model + settings always
+produce byte-identical G-code. All API inputs are validated and clamped
+server-side, with a 50 MB upload cap.
+
+## Printer compatibility
+
+- **Firmware:** Marlin-flavored G-code (`M104/M140/M106/M190/M109/M82/G28/M84`).
+  Klipper and RepRap firmwares accept this dialect.
+- **Kinematics:** Output is centered assuming a **Cartesian** bed whose origin
+  `(0,0)` is the **front-left corner** (the common Ender/Prusa layout). For
+  delta or centered-origin machines, the bed offset should be `(0,0)` — this is
+  documented in `GCodeWriter`'s `originOffset` and is a natural profile setting
+  to expose next.
+- **Absolute extrusion** (`M82`) is used throughout.
+
+Always preview generated G-code before printing. Flow is decorative-first and
+does not yet model retraction, pressure advance, or z-hop.
+
+---
+
+## Roadmap
+
+- **True spiral vase mode** — ramp Z continuously across each loop instead of
+  stamping discrete layers, eliminating the per-layer seam for a single, smooth,
+  never-stopping wall.
+- **Unit tests for the geometry core + CI** — the slicer and pattern math get
+  the same coverage the G-code writer already has, run on every push.
+- **Client-side slicing in a Web Worker** — move the slice/pattern/emit pipeline
+  off the server so processing is genuinely local (making the privacy claim
+  true) and the app can be statically hosted with no backend.
+- **Extract `flow-core` as an npm package + CLI** — the slicer, pattern engine,
+  and G-code writer are already framework-agnostic; ship them as a reusable
+  library with a headless command-line entry point.
+- **Pattern engine upgrades** — Perlin noise landed; next up are twist,
+  per-layer amplitude/frequency modulation, and saved **printer profiles**
+  (bed origin, firmware flavor, speeds).
+- **Broader input** — optional server-side GLTF/GLB support (currently
+  client-side uploads are restricted to STL/OBJ to match the slicer).
+
+---
+
+## About Waves
+
+Flow is built for **Waves**, and carries the Waves design language throughout —
+the calm cream canvas, the wordmark, the step-by-step flow. The engineering,
+slicing, and G-code generation are open source under MIT so anyone can learn
+from, fork, and extend the pipeline.
 
 ## License
 
-All rights reserved, Waves Company.
+[MIT](LICENSE) © 2026 Tharun Eswar
